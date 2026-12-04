@@ -3,6 +3,7 @@ mod folders;
 mod heroic;
 mod rockstar;
 mod steam;
+mod ubisoft;
 
 pub use folders::default_folders;
 pub use steam::logged_in_steam_id;
@@ -26,6 +27,7 @@ pub fn watched_paths(home: &Path, config: &KonsolConfig) -> Vec<PathBuf> {
     paths.extend(steam::watched_paths(home));
     let folders = game_folders(home, config);
     paths.extend(folders::rockstar_watched_paths(&folders));
+    paths.extend(folders::ubisoft_watched_paths(&folders));
     for folder in folders {
         paths.extend(nested_directories(&folder, 3));
         paths.push(folder);
@@ -71,7 +73,9 @@ pub fn scan_all(home: &Path, config: &KonsolConfig, owned_steam: &[OwnedApp]) ->
         .filter_map(|game| game.details.location.as_deref())
         .map(|location| fs::canonicalize(location).unwrap_or_else(|_| PathBuf::from(location)))
         .collect();
-    games.extend(folders::scan(&game_folders(home, config), &known_targets));
+    let folders = game_folders(home, config);
+    games.extend(folders::scan(&folders, &known_targets));
+    games.extend(folders::ubisoft_games(&folders));
     let installed_ids: HashSet<String> = games.iter().map(|game| game.id.clone()).collect();
     games.extend(steam::owned_not_installed(owned_steam, &installed_ids));
     for game in &mut games {

@@ -1,4 +1,4 @@
-use super::rockstar;
+use super::{rockstar, ubisoft};
 use crate::game::{AchievementSource, Game, GameSource, LaunchTarget, ProcessMarker};
 use std::collections::HashSet;
 use std::fs::{self, File};
@@ -138,6 +138,56 @@ pub fn rockstar_watched_paths(folders: &[PathBuf]) -> Vec<PathBuf> {
     .filter_map(|(_, prefix)| drive_c(prefix))
     .flat_map(|drive| rockstar::watched_paths(&drive))
     .collect()
+}
+
+fn wine_prefixes(folder: &Path, depth: usize) -> Vec<PathBuf> {
+    visible_directories(folder)
+        .into_iter()
+        .flat_map(|directory| {
+            if drive_c(&directory).is_some() {
+                vec![directory]
+            } else if depth == 0 {
+                wine_prefixes(&directory, depth + 1)
+            } else {
+                Vec::new()
+            }
+        })
+        .collect()
+}
+
+fn ubisoft_prefixes(folders: &[PathBuf]) -> Vec<(PathBuf, PathBuf, PathBuf)> {
+    folders
+        .iter()
+        .flat_map(|folder| wine_prefixes(folder, 0))
+        .filter_map(|prefix| {
+            let drive = drive_c(&prefix)?;
+            let launcher = ubisoft::launcher(&drive)?;
+            Some((prefix, drive, launcher))
+        })
+        .collect()
+}
+
+pub fn ubisoft_watched_paths(folders: &[PathBuf]) -> Vec<PathBuf> {
+    ubisoft_prefixes(folders)
+        .iter()
+        .map(|(prefix, _, _)| ubisoft::registry_file(prefix))
+        .collect()
+}
+
+pub fn ubisoft_games(folders: &[PathBuf]) -> Vec<Game> {
+    ubisoft_prefixes(folders)
+        .iter()
+        .flat_map(|(prefix, drive, launcher)| {
+            ubisoft::installs(prefix, drive).into_iter().map(|install| {
+                let title = install
+                    .directory
+                    .file_name()
+                    .map(|name| pretty_title(&name.to_string_lossy()))
+                    .unwrap_or_default();
+                ubisoft::game(&install, title, launch_command(launcher, Some(prefix)))
+            })
+        })
+        .collect()
 }
 
 fn rockstar_installs(found: &[GameFolder]) -> Vec<(PathBuf, PathBuf)> {

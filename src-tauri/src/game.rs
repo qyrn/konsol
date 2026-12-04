@@ -11,6 +11,7 @@ pub enum GameSource {
     Desktop,
     Manual,
     Rockstar,
+    Ubisoft,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -160,14 +161,14 @@ impl Game {
     pub fn playtime_tracked_by_konsol(&self) -> bool {
         matches!(
             self.source,
-            GameSource::Desktop | GameSource::Manual | GameSource::Rockstar
+            GameSource::Desktop | GameSource::Manual | GameSource::Rockstar | GameSource::Ubisoft
         )
     }
 
     pub fn needs_store_artwork(&self) -> bool {
         matches!(
             self.source,
-            GameSource::Desktop | GameSource::Manual | GameSource::Rockstar
+            GameSource::Desktop | GameSource::Manual | GameSource::Rockstar | GameSource::Ubisoft
         )
     }
 }

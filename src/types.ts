@@ -1,4 +1,4 @@
-export type GameSource = "steam" | "gog" | "epic" | "amazon" | "rockstar" | "desktop" | "manual";
+export type GameSource = "steam" | "gog" | "epic" | "amazon" | "rockstar" | "ubisoft" | "desktop" | "manual";
 
 export type ImageSource = { kind: "file"; value: string } | { kind: "url"; value: string };
 
