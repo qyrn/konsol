@@ -1,6 +1,7 @@
 use crate::commands::library::LIBRARY_EVENT;
 use crate::sources;
 use crate::state::{AppState, lock};
+use crate::tray;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
@@ -35,7 +36,11 @@ pub fn start(app: AppHandle) {
             thread::sleep(CHECK_EVERY);
             let current = fingerprint(&app);
             if current != previous {
-                let _ = app.emit(LIBRARY_EVENT, ());
+                if tray::main_window_open(&app) {
+                    let _ = app.emit(LIBRARY_EVENT, ());
+                } else {
+                    tray::refresh_library_without_window(&app);
+                }
                 previous = current;
             }
         }

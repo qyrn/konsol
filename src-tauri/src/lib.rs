@@ -88,6 +88,7 @@ pub fn run() {
             commands::settings::save_preferences,
             commands::settings::save_game_folders
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(tray::handle_run_event);
 }

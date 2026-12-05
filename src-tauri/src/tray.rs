@@ -1,7 +1,9 @@
+use crate::commands::library::list_games;
 use crate::state::{AppState, lock};
+use std::thread;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, WindowEvent};
+use tauri::{AppHandle, Manager, RunEvent, WebviewWindowBuilder};
 
 const MAIN_WINDOW: &str = "main";
 const HIDDEN_ARGUMENT: &str = "--hidden";
@@ -11,6 +13,36 @@ pub fn show_main_window(app: &AppHandle) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
+        return;
+    }
+    if let Some(config) = app.config().app.windows.first()
+        && let Ok(builder) = WebviewWindowBuilder::from_config(app, config)
+    {
+        let _ = builder.build();
+    }
+}
+
+pub fn main_window_open(app: &AppHandle) -> bool {
+    app.get_webview_window(MAIN_WINDOW).is_some()
+}
+
+pub fn refresh_library_without_window(app: &AppHandle) {
+    let _ = list_games(app.clone(), app.state::<AppState>());
+}
+
+fn keep_running_in_background(app: &AppHandle) -> bool {
+    lock(&app.state::<AppState>().config)
+        .load()
+        .is_ok_and(|config| config.preferences.keep_running_in_background)
+}
+
+pub fn handle_run_event(app: &AppHandle, event: RunEvent) {
+    if let RunEvent::ExitRequested {
+        code: None, api, ..
+    } = event
+        && keep_running_in_background(app)
+    {
+        api.prevent_exit();
     }
 }
 
@@ -42,23 +74,11 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     }
     builder.build(app)?;
 
-    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
-        if std::env::args().any(|argument| argument == HIDDEN_ARGUMENT) {
-            let _ = window.hide();
-        }
+    if std::env::args().any(|argument| argument == HIDDEN_ARGUMENT) {
         let handle = app.clone();
-        window.on_window_event(move |event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                let state = handle.state::<AppState>();
-                let keep_running = lock(&state.config)
-                    .load()
-                    .is_ok_and(|config| config.preferences.keep_running_in_background);
-                if keep_running && let Some(window) = handle.get_webview_window(MAIN_WINDOW) {
-                    api.prevent_close();
-                    let _ = window.hide();
-                }
-            }
-        });
+        thread::spawn(move || refresh_library_without_window(&handle));
+    } else {
+        show_main_window(app);
     }
     Ok(())
 }
