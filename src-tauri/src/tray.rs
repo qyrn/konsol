@@ -1,5 +1,7 @@
 use crate::commands::library::list_games;
 use crate::state::{AppState, lock};
+use std::process::Command;
+use std::sync::atomic::Ordering;
 use std::thread;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -17,8 +19,24 @@ pub fn show_main_window(app: &AppHandle) {
     }
     if let Some(config) = app.config().app.windows.first()
         && let Ok(builder) = WebviewWindowBuilder::from_config(app, config)
+        && builder.build().is_ok()
     {
-        let _ = builder.build();
+        app.state::<AppState>()
+            .webview_loaded
+            .store(true, Ordering::SeqCst);
+    }
+}
+
+pub fn relaunch_hidden(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let Ok(binary) = tauri::process::current_binary(&app.env()) else {
+        return;
+    };
+    if !state.webview_loaded.swap(false, Ordering::SeqCst) {
+        return;
+    }
+    if Command::new(binary).arg(HIDDEN_ARGUMENT).spawn().is_ok() {
+        app.exit(0);
     }
 }
 

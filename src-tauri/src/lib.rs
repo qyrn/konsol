@@ -56,6 +56,7 @@ pub fn run() {
                 running: Mutex::new(Vec::new()),
                 journal: Mutex::new(Vec::new()),
                 enriching: AtomicBool::new(false),
+                webview_loaded: AtomicBool::new(false),
                 applications_dir: paths.data_dir()?.join("applications"),
                 taskbar_icons_dir: paths.app_data_dir()?.join("icons"),
                 achievement_icons_dir: cache_dir.join("achievement-icons"),

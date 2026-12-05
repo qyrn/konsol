@@ -7,8 +7,10 @@ use crate::playtime::PlaySession;
 use crate::process;
 use crate::state::{AppState, lock};
 use crate::time::now_unix;
+use crate::tray;
 use crate::unity_sessions::{self, UnityGame};
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
@@ -18,6 +20,7 @@ const SAVE_EVERY: Duration = Duration::from_secs(60);
 const MAIN_WINDOW: &str = "main";
 
 const IMPORT_JOURNAL_EVERY: Duration = Duration::from_secs(60);
+const RELAUNCH_AFTER_IDLE: Duration = Duration::from_secs(300);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Purpose {
@@ -109,6 +112,7 @@ pub fn start(app: AppHandle) {
         let mut last_save = Instant::now();
         let mut last_import: Option<Instant> = None;
         let mut session_starts: HashMap<String, i64> = HashMap::new();
+        let mut last_busy = Instant::now();
         loop {
             thread::sleep(TICK);
             let state = app.state::<AppState>();
@@ -182,6 +186,17 @@ pub fn start(app: AppHandle) {
             }
 
             *lock(&state.running) = running.iter().cloned().collect();
+            if !running.is_empty()
+                || tray::main_window_open(&app)
+                || state.enriching.load(Ordering::SeqCst)
+            {
+                last_busy = Instant::now();
+            }
+            if state.webview_loaded.load(Ordering::SeqCst)
+                && last_busy.elapsed() >= RELAUNCH_AFTER_IDLE
+            {
+                tray::relaunch_hidden(&app);
+            }
             if session_ended {
                 let _ = app.emit(LIBRARY_EVENT, ());
             }

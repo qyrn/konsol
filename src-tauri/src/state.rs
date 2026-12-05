@@ -20,6 +20,7 @@ pub struct AppState {
     pub running: Mutex<Vec<String>>,
     pub journal: Mutex<Vec<JournalSession>>,
     pub enriching: AtomicBool,
+    pub webview_loaded: AtomicBool,
     pub applications_dir: PathBuf,
     pub taskbar_icons_dir: PathBuf,
     pub achievement_icons_dir: PathBuf,
