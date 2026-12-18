@@ -32,6 +32,7 @@ pub fn read(home: &Path, app_name: &str) -> Option<AchievementList> {
                 description: text(item, "description").unwrap_or_default(),
                 icon_url: text(item, icon_key).filter(|url| url.starts_with("https://")),
                 unlocked,
+                untracked: false,
                 unlocked_at,
                 rarity_tenths: None,
             })

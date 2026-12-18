@@ -53,6 +53,7 @@ fn achievement(
         description,
         icon_url,
         unlocked,
+        untracked: false,
         unlocked_at: state.and_then(|state| state.time).filter(|_| unlocked),
         rarity_tenths: None,
     }

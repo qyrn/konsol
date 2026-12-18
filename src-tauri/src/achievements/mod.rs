@@ -1,5 +1,7 @@
 mod emulator;
 mod gog;
+pub mod rdr2;
+mod rdr2_catalog;
 mod steam;
 
 use crate::game::{AchievementSource, AchievementSummary};
@@ -14,6 +16,7 @@ pub struct Achievement {
     pub description: String,
     pub icon_url: Option<String>,
     pub unlocked: bool,
+    pub untracked: bool,
     pub unlocked_at: Option<i64>,
     pub rarity_tenths: Option<u16>,
 }
@@ -54,6 +57,7 @@ pub fn read(
         AchievementSource::Steam { app_id } => steam::read(home, app_id)?,
         AchievementSource::Gog { app_name } => gog::read(home, app_name)?,
         AchievementSource::EmulatorStats { path } => emulator::read(path, emulator_schema)?,
+        AchievementSource::Rdr2Mod { path } => rdr2::read(path)?,
     };
     list.achievements.sort_by(|first, second| {
         second
@@ -68,6 +72,8 @@ pub fn watched_files(source: &AchievementSource, home: &Path) -> Vec<PathBuf> {
     match source {
         AchievementSource::Steam { app_id } => steam::user_stats_files(home, app_id),
         AchievementSource::Gog { .. } => vec![gog::cache_file(home)],
-        AchievementSource::EmulatorStats { path } => vec![path.clone()],
+        AchievementSource::EmulatorStats { path } | AchievementSource::Rdr2Mod { path } => {
+            vec![path.clone()]
+        }
     }
 }

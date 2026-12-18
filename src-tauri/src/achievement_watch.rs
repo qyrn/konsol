@@ -33,7 +33,9 @@ pub fn watch_achievements(game: Game, context: WatchContext) {
                 .map(|list| list.achievements)
                 .unwrap_or_default()
         };
-        let mut known: HashSet<String> = unlocked_ids(&read());
+        let initial = read();
+        let mut known: HashSet<String> = unlocked_ids(&initial);
+        let mut untracked: HashSet<String> = untracked_ids(&initial);
         let files = achievements::watched_files(&source, &context.home);
         let mut last_seen = modification_times(&files);
         let started = Instant::now();
@@ -49,13 +51,20 @@ pub fn watch_achievements(game: Game, context: WatchContext) {
             let current = modification_times(&achievements::watched_files(&source, &context.home));
             if current != last_seen {
                 last_seen = current;
-                let unlocked_now: Vec<Achievement> = read()
-                    .into_iter()
-                    .filter(|achievement| achievement.unlocked && !known.contains(&achievement.id))
+                let current = read();
+                let unlocked_now: Vec<Achievement> = current
+                    .iter()
+                    .filter(|achievement| {
+                        achievement.unlocked
+                            && !known.contains(&achievement.id)
+                            && !untracked.contains(&achievement.id)
+                    })
+                    .cloned()
                     .collect();
+                known.extend(unlocked_ids(&current));
+                untracked = untracked_ids(&current);
                 for achievement in &unlocked_now {
                     notify(&game, achievement, &context.icons_dir);
-                    known.insert(achievement.id.clone());
                 }
                 if !unlocked_now.is_empty() {
                     let _ = context.app.emit(ACHIEVEMENT_EVENT, &game.id);
@@ -72,6 +81,14 @@ fn unlocked_ids(achievements: &[Achievement]) -> HashSet<String> {
     achievements
         .iter()
         .filter(|achievement| achievement.unlocked)
+        .map(|achievement| achievement.id.clone())
+        .collect()
+}
+
+fn untracked_ids(achievements: &[Achievement]) -> HashSet<String> {
+    achievements
+        .iter()
+        .filter(|achievement| achievement.untracked)
         .map(|achievement| achievement.id.clone())
         .collect()
 }

@@ -1323,6 +1323,10 @@ kbd {
   opacity: 0.5;
 }
 
+.achievement[data-untracked="true"] {
+  opacity: 0.32;
+}
+
 .achievement-icon {
   display: grid;
   place-items: center;

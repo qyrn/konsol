@@ -56,6 +56,7 @@ pub enum AchievementSource {
     Steam { app_id: String },
     Gog { app_name: String },
     EmulatorStats { path: PathBuf },
+    Rdr2Mod { path: PathBuf },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

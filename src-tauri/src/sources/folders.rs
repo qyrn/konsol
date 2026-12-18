@@ -1,4 +1,5 @@
 use super::{rockstar, ubisoft};
+use crate::achievements::rdr2;
 use crate::game::{AchievementSource, Game, GameSource, LaunchTarget, ProcessMarker};
 use std::collections::HashSet;
 use std::fs::{self, File};
@@ -478,6 +479,21 @@ fn which(program: &str) -> bool {
     })
 }
 
+fn achievement_source(directory: &Path) -> Option<AchievementSource> {
+    let emulator_stats = directory.join(EMULATOR_STATS_FILE);
+    if emulator_stats.is_file() {
+        return Some(AchievementSource::EmulatorStats {
+            path: emulator_stats,
+        });
+    }
+    let rdr2_progress = directory.join(rdr2::PROGRESS_FILE);
+    rdr2_progress
+        .is_file()
+        .then_some(AchievementSource::Rdr2Mod {
+            path: rdr2_progress,
+        })
+}
+
 fn game_from_folder(folder: &GameFolder, executable: &Path) -> Game {
     let name = folder
         .directory
@@ -500,11 +516,7 @@ fn game_from_folder(folder: &GameFolder, executable: &Path) -> Game {
         },
     );
     game.details.location = Some(location.clone());
-    game.achievement_source = executable
-        .parent()
-        .map(|directory| directory.join(EMULATOR_STATS_FILE))
-        .filter(|path| path.is_file())
-        .map(|path| AchievementSource::EmulatorStats { path });
+    game.achievement_source = executable.parent().and_then(achievement_source);
     game.also_running_when(ProcessMarker::Mentions(location))
 }
 

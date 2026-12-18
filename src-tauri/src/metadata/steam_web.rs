@@ -101,6 +101,7 @@ pub fn player_achievements(
                         .unwrap_or_default(),
                     icon_url: entry.and_then(|entry| entry.icon_url.clone()),
                     unlocked,
+                    untracked: false,
                     unlocked_at: item
                         .get("unlocktime")
                         .and_then(Value::as_i64)

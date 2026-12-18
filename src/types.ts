@@ -44,6 +44,7 @@ export interface Achievement {
   description: string;
   iconUrl: string | null;
   unlocked: boolean;
+  untracked: boolean;
   unlockedAt: number | null;
   rarityTenths: number | null;
 }

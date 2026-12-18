@@ -24,6 +24,11 @@ const FILTER_LABELS: Record<AchievementFilter, string> = {
 
 const dateFormatter = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 
+function unlockLabel(achievement: Achievement): string {
+  if (achievement.unlocked) return "Débloqué";
+  return achievement.untracked ? "Pas suivi" : "Verrouillé";
+}
+
 function matchesFilter(achievement: Achievement, filter: AchievementFilter): boolean {
   if (filter === "all") return true;
   return achievement.unlocked === (filter === "unlocked");
@@ -137,7 +142,12 @@ export function AchievementsPanel({ game, refreshKey, onClose }: AchievementsPan
       )}
       <ul className="achievement-list">
         {shown.map((achievement) => (
-          <li key={achievement.id} className="achievement" data-unlocked={achievement.unlocked}>
+          <li
+            key={achievement.id}
+            className="achievement"
+            data-unlocked={achievement.unlocked}
+            data-untracked={achievement.untracked}
+          >
             {achievement.iconUrl ? (
               <img className="achievement-icon" src={achievement.iconUrl} alt="" loading="lazy" />
             ) : (
@@ -158,7 +168,7 @@ export function AchievementsPanel({ game, refreshKey, onClose }: AchievementsPan
                   {dateFormatter.format(new Date(achievement.unlockedAt * 1000))}
                 </time>
               ) : (
-                <span className="achievement-date">{achievement.unlocked ? "Débloqué" : "Verrouillé"}</span>
+                <span className="achievement-date">{unlockLabel(achievement)}</span>
               )}
               {rarityLabel(achievement.rarityTenths) && (
                 <span className="achievement-rarity">{rarityLabel(achievement.rarityTenths)}</span>
