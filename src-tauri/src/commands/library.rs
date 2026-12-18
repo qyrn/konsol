@@ -12,6 +12,7 @@ use crate::process;
 use crate::sources;
 use crate::state::{AppState, lock, update_config};
 use crate::window_watch;
+use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -244,9 +245,22 @@ pub fn rename_game(id: String, title: String, state: State<'_, AppState>) -> Res
     Ok(())
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunningGame {
+    id: String,
+    started_at: i64,
+}
+
 #[tauri::command]
-pub fn running_game_ids(state: State<'_, AppState>) -> Vec<String> {
-    lock(&state.running).clone()
+pub fn running_games(state: State<'_, AppState>) -> Vec<RunningGame> {
+    lock(&state.running)
+        .iter()
+        .map(|(id, started_at)| RunningGame {
+            id: id.clone(),
+            started_at: *started_at,
+        })
+        .collect()
 }
 
 #[tauri::command]

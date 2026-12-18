@@ -7,6 +7,7 @@ import type {
   GameAchievements,
   NewManualGame,
   Preferences,
+  RunningGame,
   SessionSpan,
   Settings,
 } from "./types";
@@ -26,8 +27,8 @@ export function setGameHidden(id: string, hidden: boolean): Promise<void> {
   return invoke("set_game_hidden", { id, hidden });
 }
 
-export function runningGameIds(): Promise<string[]> {
-  return invoke<string[]>("running_game_ids");
+export function runningGames(): Promise<RunningGame[]> {
+  return invoke<RunningGame[]>("running_games");
 }
 
 export function renameGame(id: string, title: string): Promise<void> {

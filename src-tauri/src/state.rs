@@ -17,7 +17,7 @@ pub struct AppState {
     pub playtime: Mutex<PlaytimeStore>,
     pub steam_library: SteamLibraryCache,
     pub cache_dir: PathBuf,
-    pub running: Mutex<Vec<String>>,
+    pub running: Mutex<HashMap<String, i64>>,
     pub journal: Mutex<Vec<JournalSession>>,
     pub enriching: AtomicBool,
     pub webview_loaded: AtomicBool,

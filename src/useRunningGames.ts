@@ -1,23 +1,32 @@
 import { useEffect, useState } from "react";
-import { runningGameIds } from "./api";
+import { runningGames } from "./api";
+import type { RunningGame } from "./types";
 
 const POLL_INTERVAL_MS = 3000;
+const EMPTY: ReadonlyMap<string, number> = new Map();
 
-function sameIds(previous: ReadonlySet<string>, ids: string[]): boolean {
-  return previous.size === ids.length && ids.every((id) => previous.has(id));
+function sameGames(previous: ReadonlyMap<string, number>, games: RunningGame[]): boolean {
+  return (
+    previous.size === games.length && games.every((game) => previous.get(game.id) === game.startedAt * 1000)
+  );
 }
 
-export function useRunningGames(): ReadonlySet<string> {
-  const [runningIds, setRunningIds] = useState<ReadonlySet<string>>(new Set());
+export function useRunningGames(): ReadonlyMap<string, number> {
+  const [runningSince, setRunningSince] = useState<ReadonlyMap<string, number>>(EMPTY);
 
   useEffect(() => {
     let cancelled = false;
     async function refresh() {
       try {
-        const ids = await runningGameIds();
-        if (!cancelled) setRunningIds((previous) => (sameIds(previous, ids) ? previous : new Set(ids)));
+        const games = await runningGames();
+        if (cancelled) return;
+        setRunningSince((previous) =>
+          sameGames(previous, games)
+            ? previous
+            : new Map(games.map((game) => [game.id, game.startedAt * 1000])),
+        );
       } catch {
-        if (!cancelled) setRunningIds((previous) => (previous.size === 0 ? previous : new Set()));
+        if (!cancelled) setRunningSince(EMPTY);
       }
     }
     void refresh();
@@ -28,5 +37,5 @@ export function useRunningGames(): ReadonlySet<string> {
     };
   }, []);
 
-  return runningIds;
+  return runningSince;
 }

@@ -40,7 +40,6 @@ import { useStableCallback } from "./useStableCallback";
 import { useUpdater } from "./useUpdater";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { useRunningGames } from "./useRunningGames";
-import { useSessionStarts } from "./useSessionStarts";
 import { useTauriEvent } from "./useTauriEvent";
 import { type Overlay, VIEW_VEIL, type View } from "./views";
 
@@ -54,8 +53,8 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 export function App() {
   const library = useLibrary();
-  const runningIds = useRunningGames();
-  const sessionStarts = useSessionStarts(runningIds);
+  const runningSince = useRunningGames();
+  const runningIds = useMemo<ReadonlySet<string>>(() => new Set(runningSince.keys()), [runningSince]);
   const [view, setView] = useState<View>("home");
   const [overlay, setOverlay] = useState<Overlay | null>(null);
   const [showHidden, setShowHidden] = useState(false);
@@ -306,7 +305,7 @@ export function App() {
   const session: SessionIndicator | null = sessionGame
     ? { label: runningGame ? "En jeu" : "Lancement…", accent: sessionGame.accent ?? DEFAULT_ACCENT }
     : null;
-  const selectedStart = selectedGame ? sessionStarts.get(selectedGame.id) : undefined;
+  const selectedStart = selectedGame ? runningSince.get(selectedGame.id) : undefined;
 
   function renderHome() {
     if (library.error) {

@@ -68,6 +68,11 @@ export interface Collection {
   gameIds: string[];
 }
 
+export interface RunningGame {
+  id: string;
+  startedAt: number;
+}
+
 export interface SessionSpan {
   gameId: string;
   startedAt: number;

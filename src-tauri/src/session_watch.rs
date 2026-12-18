@@ -185,7 +185,14 @@ pub fn start(app: AppHandle) {
                 }
             }
 
-            *lock(&state.running) = running.iter().cloned().collect();
+            {
+                let now = now_unix();
+                let mut running_since = lock(&state.running);
+                running_since.retain(|id, _| running.contains(id));
+                for id in &running {
+                    running_since.entry(id.clone()).or_insert(now);
+                }
+            }
             if !running.is_empty()
                 || tray::main_window_open(&app)
                 || state.enriching.load(Ordering::SeqCst)
