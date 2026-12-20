@@ -15,6 +15,7 @@ mod metadata;
 mod milestones;
 mod playtime;
 mod process;
+mod search_path;
 mod session_watch;
 mod sources;
 mod state;

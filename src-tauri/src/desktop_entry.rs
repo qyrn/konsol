@@ -133,7 +133,7 @@ mod tests {
             "\"heroic\" \"--no-gui\" \"heroic://launch?appName=1423049311&runner=gog\""
         );
         assert_eq!(
-            exec_line(&LaunchTarget::Program("/home/a b/50%$x.sh".into())),
+            quote_argument("/home/a b/50%$x.sh"),
             "\"/home/a b/50%%\\\\$x.sh\""
         );
     }

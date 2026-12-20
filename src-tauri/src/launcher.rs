@@ -1,8 +1,11 @@
 use crate::game::{Game, KONSOL_GAME_ID_VARIABLE, LaunchTarget};
+use crate::search_path::is_on_path;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;
+
+const GAME_MODE: &str = "gamemoderun";
 
 pub fn launch(game: &Game) -> Result<(), String> {
     let arguments = if game.installed {
@@ -65,9 +68,26 @@ pub fn command_line(target: &LaunchTarget) -> Vec<String> {
             "--no-gui".into(),
             format!("heroic://launch?appName={app_name}&runner={runner}"),
         ],
-        LaunchTarget::Program(path) => vec![path.to_string_lossy().into_owned()],
-        LaunchTarget::Command { arguments, .. } => arguments.clone(),
+        LaunchTarget::Program(path) => with_game_mode(
+            vec![path.to_string_lossy().into_owned()],
+            is_on_path(GAME_MODE),
+        ),
+        LaunchTarget::Command { arguments, .. } => {
+            with_game_mode(arguments.clone(), is_on_path(GAME_MODE))
+        }
     }
+}
+
+fn with_game_mode(arguments: Vec<String>, available: bool) -> Vec<String> {
+    let already_wrapped = arguments
+        .iter()
+        .any(|argument| Path::new(argument).file_name() == Some(GAME_MODE.as_ref()));
+    if !available || already_wrapped || arguments.is_empty() {
+        return arguments;
+    }
+    std::iter::once(GAME_MODE.to_string())
+        .chain(arguments)
+        .collect()
 }
 
 fn install_command_line(target: &LaunchTarget) -> Result<Vec<String>, String> {
@@ -114,5 +134,37 @@ mod tests {
             })[1],
             "--no-gui"
         );
+    }
+
+    fn words(line: &str) -> Vec<String> {
+        line.split(' ').map(str::to_string).collect()
+    }
+
+    #[test]
+    fn runs_direct_games_through_game_mode() {
+        assert_eq!(
+            with_game_mode(words("env WINEPREFIX=/p umu-run /p/RDR2.exe"), true),
+            words("gamemoderun env WINEPREFIX=/p umu-run /p/RDR2.exe")
+        );
+    }
+
+    #[test]
+    fn wraps_a_game_only_once() {
+        for line in [
+            "gamemoderun /games/skate3",
+            "env LD_PRELOAD=/fix.so gamemoderun /games/skate3",
+            "/usr/bin/gamemoderun /games/skate3",
+        ] {
+            assert_eq!(with_game_mode(words(line), true), words(line));
+        }
+    }
+
+    #[test]
+    fn launches_without_game_mode_when_it_is_missing() {
+        assert_eq!(
+            with_game_mode(words("/games/skate3"), false),
+            words("/games/skate3")
+        );
+        assert!(with_game_mode(Vec::new(), true).is_empty());
     }
 }

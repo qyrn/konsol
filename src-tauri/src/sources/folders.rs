@@ -1,6 +1,7 @@
 use super::{rockstar, ubisoft};
 use crate::achievements::rdr2;
 use crate::game::{AchievementSource, Game, GameSource, LaunchTarget, ProcessMarker};
+use crate::search_path::is_on_path;
 use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::Read;
@@ -457,7 +458,7 @@ fn launch_command(executable: &Path, wine_prefix: Option<&Path>) -> Vec<String> 
             command.push(format!("PROTONPATH={}", proton.display()));
         }
     }
-    if which("umu-run") {
+    if is_on_path("umu-run") {
         command.extend(["GAMEID=umu-default".to_string(), "umu-run".to_string()]);
     } else {
         command.push("wine".to_string());
@@ -471,12 +472,6 @@ fn proton_that_last_ran(wine_prefix: &Path) -> Option<PathBuf> {
     let fonts_directory = config_info.lines().nth(1)?;
     let proton_root = PathBuf::from(fonts_directory.split_once("/files/")?.0);
     proton_root.join("proton").is_file().then_some(proton_root)
-}
-
-fn which(program: &str) -> bool {
-    std::env::var_os("PATH").is_some_and(|paths| {
-        std::env::split_paths(&paths).any(|directory| directory.join(program).is_file())
-    })
 }
 
 fn achievement_source(directory: &Path) -> Option<AchievementSource> {
